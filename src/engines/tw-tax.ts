@@ -452,17 +452,25 @@ export function runTWRecon(input: TWReconInput): TWReconResult {
     compare.push(makeRow(bl, period, u, o, j, oi, ji, ui, reason));
   }
 
+  // Filter out rows where all amounts are zero or null (noise)
+  const filtered = compare.filter((r) => {
+    const uAmt = r.user_amount ?? 0;
+    const oAmt = r.onp_amount ?? 0;
+    const jAmt = r.jep_amount ?? 0;
+    return Math.abs(uAmt) + Math.abs(oAmt) + Math.abs(jAmt) > 0;
+  });
+
   // Metrics
-  const total = compare.length;
+  const total = filtered.length;
   const pct = (n: number) => (total ? Math.round((n / total) * 1000) / 10 : 0);
   const rc = new Map<string, number>();
-  for (const r of compare) {
+  for (const r of filtered) {
     rc.set(r.reason, (rc.get(r.reason) || 0) + 1);
   }
-  const needCheck = compare.filter((r) => r.reason !== "MATCH_ALL" && r.reason !== "ONP_JEP_ALIGN").length;
+  const needCheck = filtered.filter((r) => r.reason !== "MATCH_ALL" && r.reason !== "ONP_JEP_ALIGN").length;
 
   return {
-    compare,
+    compare: filtered,
     metrics: {
       total_bl: total,
       match_all: rc.get("MATCH_ALL") || 0,

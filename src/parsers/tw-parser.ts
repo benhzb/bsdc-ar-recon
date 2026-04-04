@@ -209,7 +209,18 @@ export function parseTWUserFile(buf: ArrayBuffer): { records: TWUserRecord[]; in
     if (sheetCount > 0) sheetsUsed.push(sheetName);
   }
 
-  return { records, info: { total_rows: records.length, sheets_used: sheetsUsed } };
+  // Deduplicate: same BL + amount across multiple sheets = keep first only
+  const seen = new Set<string>();
+  const deduped: TWUserRecord[] = [];
+  for (const r of records) {
+    const key = `${r.bl_number}|${r.total_tax_amount}|${r.charge_codes}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      deduped.push(r);
+    }
+  }
+
+  return { records: deduped, info: { total_rows: deduped.length, sheets_used: sheetsUsed } };
 }
 
 // ─── SAP file parser ─────────────────────────────────────────
